@@ -1,0 +1,352 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>12.25 크리스마스 일정</title>
+<meta name="claude:search" content="크리스마스 하루 나들이 일정을 위성 지도 위에 움직이는 경로로 보여 주는 인터랙티브 페이지. 점심 뒤 신정호 주변 카페 다섯 곳 중 하나를 누르면 그 카페를 거치는 경로와 도착 시각이 다시 그려진다. 왼쪽 또는 아래에 시간표, 지도에는 초록 차 경로와 장소 핀.">
+<style>
+@font-face{font-family:P;font-weight:500;src:url(fonts/Pretendard-Medium.woff2)}
+@font-face{font-family:P;font-weight:700;src:url(fonts/Pretendard-Bold.woff2)}
+@font-face{font-family:P;font-weight:800;src:url(fonts/Pretendard-ExtraBold.woff2)}
+@font-face{font-family:P;font-weight:900;src:url(fonts/Pretendard-Black.woff2)}
+:root{--ink:#14213D;--paper:#F3F5F8;--accent:#1F5FA8;--warm:#D9772B;--grey:#A3ADBD}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b1220;font-family:P,"Malgun Gothic",sans-serif;word-break:keep-all;-webkit-tap-highlight-color:transparent}
+#wrap{position:fixed;inset:0;overflow:hidden}
+#stage{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;background:#0b1220}
+canvas{position:absolute;left:0;top:0}
+#pins{position:absolute;inset:0;pointer-events:none}
+.pin{position:absolute;left:0;top:0}
+.pin .in{transform-origin:0 0}
+.dot{position:absolute;width:16px;height:16px;margin:-12px 0 0 -12px;border-radius:50%;background:var(--warm);border:4px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.55)}
+.k-home .dot{background:var(--accent)} .k-socar .dot,#city .dot{background:#00A6F0} .cafe .dot{background:#8B5A2B}
+.tag{position:absolute;left:20px;top:-20px;white-space:nowrap;background:#fff;color:var(--ink);font:700 22px/1 P;padding:9px 13px;border-radius:9px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.tag b{color:var(--warm);margin-left:6px}
+.k-fish .tag,#city .tag,.k-goodam .tag,.k-yoon .tag{left:auto;right:20px}
+.cafe{pointer-events:auto;cursor:pointer}
+#sun{position:absolute;left:0;top:0;opacity:0}
+#sun .ball{position:absolute;left:-46px;top:-46px;width:92px;height:92px;border-radius:50%;background:radial-gradient(circle,#FFE3A1 0 30%,#FFA33C 55%,rgba(255,120,40,0) 72%)}
+#sun .txt{position:absolute;left:-120px;top:52px;width:240px;text-align:center;color:#fff;font:800 24px P;text-shadow:0 2px 8px rgba(0,0,0,.8)}
+#panel{position:absolute;background:var(--paper);color:var(--ink);box-sizing:border-box}
+.date{font:800 26px P;color:var(--accent)}
+.plan{font:900 60px/1.1 P;margin-top:10px}
+.sub{font:700 28px/1.3 P;color:#4A5568;margin-top:2px}
+.clock{font:900 92px/1 P;font-variant-numeric:tabular-nums;margin:24px 0 20px;letter-spacing:-.02em}
+.clock small{font:700 22px P;color:#7A8597;margin-left:14px;letter-spacing:0}
+.list{position:relative}
+#bar{position:absolute;left:-22px;top:5px;width:6px;height:32px;border-radius:3px;background:var(--warm);opacity:0}
+.row{display:flex;align-items:baseline;height:40px;color:var(--grey);white-space:nowrap}
+.row .tm{font:800 22px P;width:158px;flex:none;font-variant-numeric:tabular-nums}
+.row .tt{font:800 23px P;overflow:hidden;text-overflow:ellipsis}
+.row .tt small{font:600 19px P;margin-left:9px}
+.row.pend{color:#C3CAD6}
+.mv{height:23px;font:600 17px/1 P;color:#BEC5D1;padding-left:160px;white-space:nowrap}
+#pick,#swap,#ctrl{position:absolute;display:none}
+#pick .ph{color:#fff;font:800 30px P;text-shadow:0 2px 10px rgba(0,0,0,.8);margin-bottom:12px}
+#pick .ph small{font:600 19px P;opacity:.8;margin-left:12px}
+.cards{display:flex;gap:12px}
+.card{flex:1;background:rgba(20,33,61,.92);color:#fff;border:3px solid transparent;border-radius:16px;padding:16px 18px;cursor:pointer;font-family:P;text-align:left;box-shadow:0 8px 26px rgba(0,0,0,.45);transition:border-color .15s,transform .15s}
+.card:hover{border-color:var(--warm);transform:translateY(-3px)}
+.card .n{font:800 23px/1.2 P;display:block}
+.card .r{font:800 20px P;color:#FFB26B;display:block;margin:6px 0 8px}
+.card .r i{font:600 16px P;font-style:normal;color:#C9D3E3;margin-left:6px}
+.card .d{font:600 17px/1.5 P;color:#C9D3E3;display:block}
+.card .d b{color:#fff}
+#swap{gap:8px;align-items:center;flex-wrap:wrap}
+#swap span{color:#fff;font:800 20px P;text-shadow:0 2px 8px rgba(0,0,0,.8);margin-right:4px}
+.pill{font:700 19px P;border:0;border-radius:99px;padding:10px 16px;background:rgba(255,255,255,.9);color:var(--ink);cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+.pill.on{background:var(--warm);color:#fff}
+#ctrl{gap:8px}
+.btn{font:800 20px P;border:0;border-radius:12px;padding:12px 18px;background:rgba(20,33,61,.88);color:#fff;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.4)}
+#sum{position:absolute;display:flex;gap:16px;opacity:0}
+.chip{background:rgba(20,33,61,.88);color:#fff;border-radius:16px;padding:18px 26px 20px;box-shadow:0 8px 30px rgba(0,0,0,.45)}
+.chip b{display:block;font:600 21px P;color:#AFC4E6;margin-bottom:8px}
+.chip span{font:900 42px P;font-variant-numeric:tabular-nums}
+.chip.last span{color:#FFB26B}
+#credit{position:absolute;color:rgba(255,255,255,.72);font:500 15px P;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+/* 가로 화면 */
+body:not(.portrait) #panel{left:0;top:0;width:600px;height:1080px;padding:54px 40px 0 64px;box-shadow:10px 0 44px rgba(0,0,0,.4)}
+body:not(.portrait) #pick{left:624px;right:24px;bottom:26px}
+body:not(.portrait) #swap{left:624px;top:22px;right:330px}
+body:not(.portrait) #ctrl{right:22px;top:22px}
+body:not(.portrait) #sum{right:60px;bottom:60px}
+body:not(.portrait) #credit{left:630px;bottom:12px}
+/* 세로 화면(폰) */
+.portrait .tag{font-size:30px;padding:11px 15px;top:-26px}
+.portrait .dot{width:20px;height:20px;margin:-14px 0 0 -14px}
+.portrait #panel{left:0;top:var(--mh);width:1080px;height:920px;padding:38px 48px 0 70px;box-shadow:0 -10px 40px rgba(0,0,0,.4)}
+.portrait .date{font-size:30px}
+.portrait .plan{display:inline;font-size:64px}
+.portrait .sub{display:inline;font-size:36px;margin-left:16px}
+.portrait .clock{position:absolute;right:48px;top:30px;margin:0;font-size:104px}
+.portrait .clock small{display:none}
+.portrait .list{margin-top:34px}
+.portrait .mv{display:none}
+.portrait .row{height:64px}
+.portrait .row .tm{font-size:33px;width:250px}
+.portrait .row .tt{font-size:35px}
+.portrait .row .tt small{font-size:28px}
+.portrait #bar{height:42px;left:-26px}
+.portrait #pick{left:0;top:var(--mh);width:1080px;height:920px;background:var(--paper);padding:34px 40px;box-sizing:border-box}
+.portrait #pick .ph{color:var(--ink);text-shadow:none;font-size:40px}
+.portrait #pick .ph small{display:block;margin:6px 0 0;font-size:24px}
+.portrait .cards{flex-direction:column;gap:10px}
+.portrait .card{padding:11px 24px;display:grid;grid-template-columns:1fr auto;column-gap:16px}
+.portrait .card .n{font-size:36px}
+.portrait .card .r{font-size:30px;margin:0;grid-row:span 2;align-self:center;text-align:right}
+.portrait .card .r i{display:block;font-size:22px}
+.portrait .card .d{font-size:25px}
+.portrait #swap{left:24px;top:110px;right:24px}
+.portrait #swap span{font-size:28px}
+.portrait .pill{font-size:28px;padding:14px 22px}
+.portrait #ctrl{right:24px;top:24px}
+.portrait .btn{font-size:30px;padding:16px 24px}
+.portrait #sum{left:24px;right:24px;top:calc(var(--mh) - 240px);justify-content:center}
+.portrait .chip span{font-size:46px}
+.portrait #credit{left:20px;top:calc(var(--mh) - 32px);font-size:18px}
+</style></head><body>
+<div id="wrap"><div id="stage">
+<canvas id="cv"></canvas>
+<div id="pins"><div id="sun"><div class="ball"></div><div class="txt">해 지는 시각 17:20쯤</div></div></div>
+<div id="panel">
+  <div class="date w">2026. 12. 25 (금) 크리스마스</div>
+  <div class="plan w">12.25 일정</div><div class="sub w">점심 도모도모 → 신정호</div>
+  <div class="clock w"><span id="clk">10:30</span><small>지금 시각</small></div>
+  <div class="list" id="list"><div id="bar"></div></div>
+</div>
+<div id="pick"><div class="ph">신정호 다음, 어느 카페로 갈까요?<small>별점·리뷰 수 카카오맵 (12/13 기준) · 눌러서 고르기</small></div><div class="cards" id="cards"></div></div>
+<div id="swap"><span>카페 바꾸기</span></div>
+<div id="ctrl"><button class="btn" id="bPlay">일시정지</button><button class="btn" id="bRe">처음부터</button></div>
+<div id="sum"></div>
+<div id="credit">지도 Esri World Imagery · 경로선 OpenStreetMap(OSRM) · 이동 시간·별점 카카오맵(12/13 조회)</div>
+</div></div>
+<script src="gsap.min.js"></script>
+<script>
+// ── 화면 배치: 가로(PC) 1920x1080, 세로(폰) 1080x1920 ──
+const vw=()=>document.documentElement.clientWidth, vh=()=>document.documentElement.clientHeight;
+const PORT=vh()>vw();
+document.body.classList.toggle('portrait',PORT);
+const W=PORT?1080:1920, H=PORT?Math.max(1920,Math.min(2600,Math.round(1080*vh()/vw()))):1080;   // 폰: 화면 비율에 맞춰 세로 길이
+const MAP=PORT?{x:0,y:0,w:1080,h:H-920}:{x:600,y:0,w:1320,h:1080};
+document.body.style.setProperty('--mh',MAP.h+'px');
+const VX=MAP.x+MAP.w/2, VY=MAP.y+MAP.h/2;
+const stage=document.getElementById('stage'), cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+stage.style.width=W+'px';stage.style.height=H+'px';cv.width=W;cv.height=H;
+const fitStage=()=>{const k=Math.min(vw()/W,vh()/H);stage.style.transform=`translate(${(vw()-W*k)/2}px,${(vh()-H*k)/2}px) scale(${k})`};
+fitStage();
+addEventListener('resize',()=>{(vh()>vw())!==PORT?location.reload():fitStage()});
+
+const toM=s=>{const[a,b]=s.split(':');return +a*60 + +b};
+const fmt=m=>{m=Math.round(m);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+
+// ── 일정 (이동 시간·거리: 카카오맵 12/13 조회) ──
+const CAFES=[ // to: 신정호에서 차 분, sg: 카페에서 공세리성당까지 차 분
+  {k:'laf',to:3,km:'1.0',sg:27,sgkm:'16.9'},
+  {k:'goodam',to:4,km:'1.7',sg:29,sgkm:'17.6'},
+  {k:'yoon',to:5,km:'2.5',sg:25,sgkm:'21.5'},
+  {k:'gravity',to:2,km:'0.5',sg:25,sgkm:'16.1'},
+  {k:'injoo',to:30,km:'20.7',sg:8,sgkm:'4.1'}];
+const LAKE_END='16:20', CAFE_STAY=40, SAP_STAY=30, DINNER=90;
+const S=(p,a,l,tt,pl='',o={})=>({p,a,l,tt,pl,tm:a===l?a:a+'–'+l,...o});
+const MV=(k,mode,label,min)=>({k,mode,label,min});
+const sapArrive=c=>toM(LAKE_END)+c.to+CAFE_STAY+c.sg;
+function makeSteps(c){
+  const st=[
+    S('home','10:30','10:30','집에서 출발'),
+    MV('home-penta','taxi','택시 9분',9),
+    S('penta','10:45','13:50','영화','CGV 천안펜타포트',{tm:'11:05–13:50',stay:2.0}),
+    MV('penta-socar','taxi','택시 약 10분',10),
+    S('socar','14:00','14:10','쏘카 받기','봉서빌딩 주차장',{tm:'14:00',stay:1.2}),
+    MV('socar-domo','car','차 30분 · 15.9km',30),
+    S('domo','14:40','15:40','점심','도모도모',{stay:1.8}),
+    MV('domo-shinjeong','walk','걸어서 10분',10),
+    S('shinjeong','15:50',LAKE_END,'산책','신정호수공원',{stay:1.8,choice:1})];
+  if(!c){
+    for(const [tt,pl] of [['카페','골라 주세요'],['성당','공세리성당'],['저녁','충남수산활어도매시장'],['쏘카 반납','봉서빌딩'],['집 도착','']])
+      st.push({pend:1,tt,pl,tm:'--:--'});
+    return st;
+  }
+  let m=toM(LAKE_END)+c.to; const a1=m; m+=CAFE_STAY;
+  st.push(MV('shinjeong-'+c.k,'car',`차 ${c.to}분 · ${c.km}km`,c.to), S(c.k,fmt(a1),fmt(m),'카페',PL[c.k].name,{stay:1.7}));
+  m+=c.sg; const a2=m; m+=SAP_STAY;
+  st.push(MV(c.k+'-gongseri','car',`차 ${c.sg}분 · ${c.sgkm}km`,c.sg), S('gongseri',fmt(a2),fmt(m),'성당','공세리성당',{stay:2.2}));
+  m+=33; const a3=m; m+=DINNER;
+  st.push(MV('gongseri-fish','car','차 33분 · 31.3km',33), S('fish',fmt(a3),fmt(m),'저녁','충남수산활어도매시장',{stay:1.8}));
+  const a4=m+18;
+  st.push(MV('fish-socar','car','차 18분 · 9.2km',18), S('socar',fmt(a4),fmt(a4+2),'쏘카 반납','봉서빌딩 주차장',{tm:fmt(a4),stay:1.1}));
+  st.push(MV('socar-home','walk','걸어서 9분',9), S('home',fmt(a4+11),fmt(a4+11),'집 도착','',{stay:1}));
+  const drive=30+c.to+c.sg+33+18;
+  st.sum=[['운전',`${Math.floor(drive/60)}시간 ${drive%60}분`],['쏘카',`${Math.floor((a4-toM('14:00'))/60)}시간 ${(a4-toM('14:00'))%60}분`],['집 도착',fmt(a4+11)]];
+  return st;
+}
+
+const CITY=['home','penta','socar'], CAFEK=CAFES.map(c=>c.k);
+let PL,R,M,IM={}, tl=gsap.timeline({paused:true}), cafe=null, choiceT=0, tLake=0;
+const cam={x:0,y:0,z:0}, clock={m:toM('10:30')};
+let legs=[], seen={}, cafePins={}, draw=()=>{};
+const $=id=>document.getElementById(id);
+const proj=(lon,lat)=>{const n=2**14;return[((lon+180)/360*n-M.z14.x0)*256,((1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*n-M.z14.y0)*256]};
+const bbox=pts=>{let b=[1e9,1e9,-1e9,-1e9];for(const[x,y]of pts){b=[Math.min(b[0],x),Math.min(b[1],y),Math.max(b[2],x),Math.max(b[3],y)]}return b};
+const fit=(b,maxS,fx=.72,fy=.62)=>{const s=Math.min(maxS,MAP.w*fx/Math.max(b[2]-b[0],1),MAP.h*fy/Math.max(b[3]-b[1],1));return{x:(b[0]+b[2])/2,y:(b[1]+b[3])/2,z:Math.log2(s)}};
+const pinEl=(k,cls,html)=>{const el=document.createElement('div');el.className='pin k-'+k+(cls?' '+cls:'');el.innerHTML=`<div class="in"><div class="dot"></div><div class="tag">${html}</div></div>`;$('pins').appendChild(el);return{el,in:el.firstChild,tag:el.querySelector('.tag'),k}};
+
+// ── 타임라인 만들기 (카페를 바꾸면 처음부터 다시 만들고 고른 지점으로 이동) ──
+function build(c){
+  tl.kill(); tl=gsap.timeline({paused:true}); cafe=c;
+  const steps=makeSteps(c);
+  legs=[];seen={};cafePins={};
+  $('pins').querySelectorAll('.pin').forEach(e=>e.remove());
+  $('list').querySelectorAll('.row,.mv').forEach(e=>e.remove());
+  gsap.set(['.w','#bar','#sum','.row','.mv'],{clearProps:'all'});
+  Object.assign(clock,{m:toM('10:30')});
+  for(const cc of CAFES){const p=PL[cc.k];cafePins[cc.k]=pinEl(cc.k,'cafe',`${p.name}<b>★${p.rating}</b>`);cafePins[cc.k].el.onclick=()=>choose(cc.k)}
+  for(const st of steps){
+    if(st.k){
+      const pts=R[st.k].map(([lo,la])=>proj(lo,la)),cum=[0];
+      for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+      st.leg={pts,cum,total:cum.at(-1),mode:st.mode,p:0};legs.push(st.leg);
+      st.el=Object.assign(document.createElement('div'),{className:'mv',textContent:'│  '+st.label});
+    }else{
+      st.el=document.createElement('div');st.el.className='row'+(st.pend?' pend':'');
+      st.el.innerHTML=`<span class="tm">${st.tm}</span><span class="tt">${st.tt}${st.pl?`<small>${st.pl}</small>`:''}</span>`;
+      if(!st.pend){
+        if(CAFEK.includes(st.p))st.pin=cafePins[st.p];
+        else{if(!seen[st.p]){seen[st.p]=pinEl(st.p,'',PL[st.p].name);gsap.set(seen[st.p].in,{scale:0})}st.pin=seen[st.p]}
+      }
+    }
+    $('list').appendChild(st.el);
+  }
+  const city=pinEl('city','','천안 불당·쌍용 (집·영화·쏘카)');city.el.id='city';
+  const cityXY=[(PL.home.x+PL.penta.x)/2,(PL.home.y+PL.socar.y)/2];
+
+  const allPts=legs.flatMap(l=>l.pts);
+  const camAll=fit(bbox(c?allPts:[...allPts,...R['laf-gongseri'].map(([a,b])=>proj(a,b))]),1);
+  const cB=bbox(CITY.map(k=>[PL[k].x,PL[k].y]));const camCity=fit([cB[0]-40,cB[1]-30,cB[2]+40,cB[3]+30],4);
+  const inCity=pts=>pts.every(([x,y])=>x>cB[0]-70&&x<cB[2]+70&&y>cB[1]-70&&y<cB[3]+70);
+  const lakeB=bbox(['shinjeong','domo',...CAFEK.slice(0,4)].map(k=>[PL[k].x,PL[k].y]));
+  const camLake=fit([lakeB[0]-25,lakeB[1]-12,lakeB[2]+25,lakeB[3]+12],4.5,.6,PORT?.62:.5);
+  if(!PORT)camLake.y+=90/2**camLake.z;                                 // 가로 화면: 아래 카드 자리만큼 위로
+  Object.assign(cam,camAll);
+
+  const ease='power2.inOut';
+  gsap.set('.w',{opacity:0,y:30});
+  tl.to('.w',{opacity:1,y:0,duration:.7,stagger:.09,ease:'power3.out'},.15);
+  tl.fromTo('.row,.mv',{opacity:0,x:-14},{opacity:1,x:0,duration:.4,stagger:.03,ease:'power2.out'},.6);
+  tl.to(cam,{...camCity,duration:2.1,ease:'power3.inOut'},1.4);
+  let t=3.3,curCam=camCity;
+  steps.forEach((st,i)=>{
+    if(st.pend)return;
+    if(!st.k){
+      if(!CAFEK.includes(st.p)&&!st.pin.popped){tl.to(st.pin.in,{scale:1,duration:.5,ease:'back.out(2.4)'},t);st.pin.popped=1}
+      tl.to(st.el,{color:'#14213D',duration:.35},t);
+      tl.to('#bar',{y:st.el.offsetTop,opacity:1,duration:.4,ease:'power3.out'},t);
+      tl.to(st.pin.tag,{backgroundColor:'#D9772B',color:'#fff',duration:.3},t);
+      const stay=st.stay??1.6;
+      if(st.l!==st.a)tl.to(clock,{m:toM(st.l),duration:stay*.85,ease:'power1.inOut'},t+.1);
+      t+=stay;
+      if(st.choice){choiceT=t;if(!c)return}
+      tl.to(st.pin.tag,{backgroundColor:'#fff',color:'#14213D',duration:.3},t);
+    }else{
+      const L=st.leg;
+      const target=inCity(L.pts)?camCity:(st.k==='domo-shinjeong'||/^shinjeong-(laf|goodam|yoon|gravity)$/.test(st.k))?camLake:fit(bbox(L.pts),1.7);
+      if(st.k==='domo-shinjeong')tLake=t-.45;
+      let s0=t;
+      if(target!==curCam){tl.to(cam,{...target,duration:1.2,ease},t-.45);s0=t+.8;curCam=target}
+      const d=1.0+st.min/20;
+      tl.to(st.el,{color:'#1F5FA8',duration:.3},s0-.2);
+      tl.to('#bar',{opacity:0,duration:.25},s0-.2);
+      tl.to(L,{p:1,duration:d,ease:'power1.inOut'},s0);
+      if(target!==camLake)tl.to(cam,{z:'+=0.06',duration:d,ease:'none'},s0);
+      tl.to(clock,{m:toM(steps[i+1].a),duration:d,ease:'power1.inOut'},s0);
+      tl.to(st.el,{color:'#7A8597',duration:.3},s0+d);
+      t=s0+d+.05;
+    }
+  });
+  if(!c)tl.set({},{},choiceT);
+  if(c){
+    tl.to('#bar',{opacity:0,duration:.3},t);
+    tl.to(cam,{...camAll,duration:1.8,ease:'power3.inOut'},t);
+    $('sum').innerHTML=steps.sum.map(([a,b],i)=>`<div class="chip${i==2?' last':''}"><b>${a}</b><span>${b}</span></div>`).join('');
+    tl.fromTo('#sum',{opacity:0,filter:'blur(14px)',y:20},{opacity:1,filter:'blur(0px)',y:0,duration:.8,ease:'power2.out'},t+1.3);
+    tl.set({},{},t+3);
+  }
+  window.DURATION=tl.duration();
+
+  // 카페 카드(고르기 전) / 알약 버튼(고른 뒤 바꾸기)
+  $('cards').innerHTML=CAFES.map(cc=>{const p=PL[cc.k],sa=sapArrive(cc);
+    return `<button class="card" data-k="${cc.k}"><span class="n">${p.name}</span><span class="r">★ ${p.rating}<i>리뷰 ${p.reviews}</i></span><span class="d">신정호에서 차 ${cc.to}분<br>성당 <b>${fmt(sa)}</b> 도착</span></button>`}).join('');
+  $('cards').querySelectorAll('.card').forEach(b=>b.onclick=()=>choose(b.dataset.k));
+  $('swap').querySelectorAll('.pill').forEach(e=>e.remove());
+  for(const cc of CAFES){const b=Object.assign(document.createElement('button'),{className:'pill'+(c&&c.k===cc.k?' on':''),textContent:PL[cc.k].name});b.onclick=()=>choose(cc.k);$('swap').appendChild(b)}
+
+  // ── 그리기 ──
+  const imgs=IM;
+  draw=()=>{
+    const s=Math.max(2**cam.z,MAP.w/M.z14.w,MAP.h/M.z14.h);
+    const cx=Math.min(Math.max(cam.x,(VX-MAP.x)/s),M.z14.w-(MAP.x+MAP.w-VX)/s), cy=Math.min(Math.max(cam.y,(VY-MAP.y)/s),M.z14.h-(MAP.y+MAP.h-VY)/s);
+    const X=x=>VX+(x-cx)*s, Y=y=>VY+(y-cy)*s;
+    ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);ctx.imageSmoothingQuality='high';
+    const [cw,ch]=M.z14.chunk;
+    for(let i=0;i<4;i++)for(let j=0;j<4;j++){const x=X(i*cw),y=Y(j*ch),w=cw*s,h=ch*s;if(x>W||y>H||x+w<0||y+h<0)continue;ctx.drawImage(imgs['t'+i+j],x,y,w+1,h+1)}
+    const da=Math.min(1,Math.max(0,(s-1.4)/1.0));
+    if(da>0){ctx.globalAlpha=da;for(const [im,z] of [[imgs.d1,M.z16],[imgs.d2,M.z16b]])ctx.drawImage(im,X((z.x0/4-M.z14.x0)*256),Y((z.y0/4-M.z14.y0)*256),z.w/4*s,z.h/4*s);ctx.globalAlpha=1}
+    const m=clock.m,sunA=Math.max(0,1-Math.abs(m-toM('17:20'))/35),night=Math.min(1,Math.max(0,(m-toM('17:35'))/40));
+    ctx.fillStyle='rgba(8,16,36,.24)';ctx.fillRect(0,0,W,H);
+    if(sunA>0){const g=ctx.createLinearGradient(MAP.x,MAP.y,MAP.x+MAP.w,MAP.y+MAP.h);g.addColorStop(0,`rgba(255,150,60,${.42*sunA})`);g.addColorStop(1,`rgba(160,60,90,${.28*sunA})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+    if(night>0){ctx.fillStyle=`rgba(4,10,32,${.55*night})`;ctx.fillRect(0,0,W,H)}
+    ctx.lineJoin=ctx.lineCap='round';
+    ctx.setLineDash([]);ctx.strokeStyle='rgba(255,255,255,.28)';ctx.lineWidth=3;
+    for(const L of legs){ctx.beginPath();L.pts.forEach(([x,y],i)=>i?ctx.lineTo(X(x),Y(y)):ctx.moveTo(X(x),Y(y)));ctx.stroke()}
+    for(const L of legs){
+      if(L.p<=0)continue;
+      const lim=L.p*L.total,pts=[];
+      for(let i=0;i<L.pts.length;i++){
+        if(L.cum[i]<=lim){pts.push([X(L.pts[i][0]),Y(L.pts[i][1])]);continue}
+        const f=(lim-L.cum[i-1])/(L.cum[i]-L.cum[i-1]);
+        pts.push([X(L.pts[i-1][0]+(L.pts[i][0]-L.pts[i-1][0])*f),Y(L.pts[i-1][1]+(L.pts[i][1]-L.pts[i-1][1])*f)]);break;
+      }
+      const path=()=>{ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y))};
+      if(L.mode==='car'){path();ctx.setLineDash([]);ctx.strokeStyle='rgba(0,45,15,.7)';ctx.lineWidth=13;ctx.stroke();ctx.strokeStyle='#3BE37A';ctx.lineWidth=7;ctx.stroke()}
+      else{path();ctx.setLineDash([]);ctx.strokeStyle='rgba(0,0,0,.45)';ctx.lineWidth=9;ctx.stroke();ctx.setLineDash([1,13]);ctx.strokeStyle='#fff';ctx.lineWidth=7;ctx.stroke();ctx.setLineDash([])}
+      if(L.p<1&&pts.length>1){
+        const[hx,hy]=pts.at(-1);let j=pts.length-2;while(j>0&&Math.hypot(hx-pts[j][0],hy-pts[j][1])<6)j--;
+        const ang=Math.atan2(hy-pts[j][1],hx-pts[j][0]);
+        ctx.beginPath();ctx.arc(hx,hy,L.mode==='car'?17:10,0,7);ctx.fillStyle='#fff';ctx.fill();
+        ctx.lineWidth=4;ctx.strokeStyle=L.mode==='car'?'#1FA855':'#14213D';ctx.stroke();
+        if(L.mode==='car'){ctx.save();ctx.translate(hx,hy);ctx.rotate(ang);ctx.beginPath();ctx.moveTo(9,0);ctx.lineTo(-6,-7);ctx.lineTo(-3,0);ctx.lineTo(-6,7);ctx.closePath();ctx.fillStyle='#14213D';ctx.fill();ctx.restore()}
+      }
+    }
+    const tn=tl.time(), cityVis=Math.min(1,Math.max(0,(s-1.1)/.6)), lakeVis=Math.min(1,Math.max(0,(s-2.2)/.8));
+    for(const k in seen){const p=seen[k];p.el.style.transform=`translate(${X(PL[k].x)}px,${Y(PL[k].y)}px)`;
+      p.el.style.opacity=CITY.includes(k)?cityVis:1}
+    for(const k in cafePins){const p=cafePins[k],on=tn>=tLake;
+      p.el.style.transform=`translate(${X(PL[k].x)}px,${Y(PL[k].y)}px)`;
+      const chosen=cafe&&cafe.k===k, vis=k==='injoo'?(chosen?1:0):(chosen?1:on?(cafe&&tn>=choiceT?.35*lakeVis:lakeVis):0);
+      p.el.style.opacity=vis;p.el.style.pointerEvents=vis>.3?'auto':'none'}
+    city.el.style.transform=`translate(${X(cityXY[0])}px,${Y(cityXY[1])}px)`;
+    city.el.style.opacity=(1-cityVis)*(gsap.getProperty(seen.socar.in,'scale')>.5?1:0);
+    $('sun').style.transform=`translate(${X(PL.gongseri.x)+40}px,${Y(PL.gongseri.y)-120}px)`;$('sun').style.opacity=sunA;
+    $('clk').textContent=fmt(clock.m);
+    const atChoice=tn>=choiceT-.05;
+    $('pick').style.display=!cafe&&atChoice?'block':'none';
+    $('panel').style.visibility=PORT&&!cafe&&atChoice?'hidden':'visible';
+    $('swap').style.display=cafe&&atChoice?'flex':'none';
+    $('bPlay').textContent=tl.paused()||tl.progress()===1?'재생':'일시정지';
+  };
+}
+function choose(k){build(CAFES.find(c=>c.k===k));tl.seek(choiceT,false);draw();tl.play()}
+window.seek=x=>{tl.seek(x,false);draw()};
+
+window.ready=(async()=>{
+  const d=await fetch('data.json').then(r=>r.json());PL=d.places;R=d.routes;M=d.meta;
+  for(const k in PL)[PL[k].x,PL[k].y]=proj(PL[k].lon,PL[k].lat);
+  const load=(k,src)=>{const i=new Image();i.src=src;IM[k]=i;return i.decode()};
+  const jobs=[load('d1','map_z16.jpg'),load('d2','map_z16b.jpg')];
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++)jobs.push(load('t'+i+j,`tiles/z14_${i}_${j}.jpg`));
+  await Promise.all(jobs);
+  build(null);
+  await document.fonts.ready;
+  $('ctrl').style.display='flex';
+  $('bPlay').onclick=()=>{if(tl.progress()===1)return;tl.paused(!tl.paused())};
+  $('bRe').onclick=()=>{build(cafe);tl.restart()};
+  seek(0);
+  if(!navigator.webdriver){gsap.ticker.add(()=>draw());tl.play()}
+})();
+</script></body></html>
