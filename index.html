@@ -21,6 +21,7 @@ canvas{position:absolute;left:0;top:0}
 .tag b{color:var(--warm);margin-left:6px}
 .k-fish .tag,#city .tag,.k-chonnom .tag{left:auto;right:20px}
 .cafe{pointer-events:auto;cursor:pointer}
+.k-woods .tag{left:auto;right:20px}
 .portrait .k-chonnom .tag{left:20px;right:auto}.portrait .k-font .tag{left:auto;right:20px}
 #sun{position:absolute;left:0;top:0;opacity:0}
 #sun .ball{position:absolute;left:-46px;top:-46px;width:92px;height:92px;border-radius:50%;background:radial-gradient(circle,#FFE3A1 0 30%,#FFA33C 55%,rgba(255,120,40,0) 72%)}
@@ -75,12 +76,12 @@ body:not(.portrait) #credit{left:630px;bottom:12px}
 .portrait #panel{left:0;top:var(--mh);width:1080px;height:920px;padding:38px 48px 0 70px;box-shadow:0 -10px 40px rgba(0,0,0,.4)}
 .portrait .date{font-size:30px}
 .portrait .plan{display:inline;font-size:64px}
-.portrait .sub{display:inline;font-size:36px;margin-left:16px}
+.portrait .sub{font-size:32px;margin-top:6px}
 .portrait .clock{position:absolute;right:48px;top:30px;margin:0;font-size:104px}
 .portrait .clock small{display:none}
-.portrait .list{margin-top:34px}
+.portrait .list{margin-top:18px}
 .portrait .mv{display:none}
-.portrait .row{height:64px}
+.portrait .row{height:60px}
 .portrait .row .tm{font-size:33px;width:250px}
 .portrait .row .tt{font-size:35px}
 .portrait .row .tt small{font-size:28px}
@@ -108,7 +109,7 @@ body:not(.portrait) #credit{left:630px;bottom:12px}
 <div id="pins"><div id="sun"><div class="ball"></div><div class="txt">해 지는 시각 17:20쯤</div></div></div>
 <div id="panel">
   <div class="date w">2026. 12. 25 (금) 크리스마스</div>
-  <div class="plan w">12.25 일정</div><div class="sub w">점심 도모도모 → 신정호</div>
+  <div class="plan w">12.25 일정</div><div class="sub w">도모도모 → 신정호 → 우즈베이커리</div>
   <div class="clock w"><span id="clk">10:30</span><small>지금 시각</small></div>
   <div class="list" id="list"><div id="bar"></div></div>
 </div>
@@ -139,6 +140,7 @@ const fmt=m=>{m=Math.round(m);return String(Math.floor(m/60)).padStart(2,'0')+':
 
 // ── 일정 (이동 시간·거리: 카카오맵 12/13 조회) ──
 const CAFES=[ // to: 신정호에서 차 분, sg: 카페에서 공세리성당까지 차 분
+  {k:'woods',to:10,km:'0.7',walk:1,sg:27,sgkm:'16.7'},
   {k:'bcf',to:2,km:'0.7',sg:24,sgkm:'15.7'},
   {k:'chonnom',to:8,km:'3.0',sg:26,sgkm:'23.5'},
   {k:'cymbals',to:11,km:'4.2',sg:24,sgkm:'22.7'},
@@ -165,7 +167,7 @@ function makeSteps(c){
     return st;
   }
   let m=toM(LAKE_END)+c.to; const a1=m; m+=CAFE_STAY;
-  st.push(MV('shinjeong-'+c.k,'car',`차 ${c.to}분 · ${c.km}km`,c.to), S(c.k,fmt(a1),fmt(m),'카페',PL[c.k].name,{stay:1.7}));
+  st.push(c.walk?MV('shinjeong-'+c.k,'walk',`걸어서 ${c.to}분`,c.to):MV('shinjeong-'+c.k,'car',`차 ${c.to}분 · ${c.km}km`,c.to), S(c.k,fmt(a1),fmt(m),'카페',PL[c.k].name,{stay:1.7}));
   m+=c.sg; const a2=m; m+=SAP_STAY;
   st.push(MV(c.k+'-gongseri','car',`차 ${c.sg}분 · ${c.sgkm}km`,c.sg), S('gongseri',fmt(a2),fmt(m),'성당','공세리성당',{stay:2.2}));
   m+=33; const a3=m; m+=DINNER;
@@ -173,7 +175,7 @@ function makeSteps(c){
   const a4=m+18;
   st.push(MV('fish-socar','car','차 18분 · 9.2km',18), S('socar',fmt(a4),fmt(a4+2),'쏘카 반납','봉서빌딩 주차장',{tm:fmt(a4),stay:1.1}));
   st.push(MV('socar-home','walk','걸어서 9분',9), S('home',fmt(a4+11),fmt(a4+11),'집 도착','',{stay:1}));
-  const drive=30+c.to+c.sg+33+18;
+  const drive=30+(c.walk?0:c.to)+c.sg+33+18;
   st.sum=[['운전',`${Math.floor(drive/60)}시간 ${drive%60}분`],['쏘카',`${Math.floor((a4-toM('14:00'))/60)}시간 ${(a4-toM('14:00'))%60}분`],['집 도착',fmt(a4+11)]];
   return st;
 }
@@ -221,7 +223,7 @@ function build(c){
   const camAll=fit(bbox(c?allPts:[...allPts,...R['bcf-gongseri'].map(([a,b])=>proj(a,b))]),1);
   const cB=bbox(CITY.map(k=>[PL[k].x,PL[k].y]));const camCity=fit([cB[0]-40,cB[1]-30,cB[2]+40,cB[3]+30],4);
   const inCity=pts=>pts.every(([x,y])=>x>cB[0]-70&&x<cB[2]+70&&y>cB[1]-70&&y<cB[3]+70);
-  const lakeB=bbox(['shinjeong','domo',...CAFEK.slice(0,4)].map(k=>[PL[k].x,PL[k].y]));
+  const lakeB=bbox(['shinjeong','domo',...CAFEK.filter(k=>k!=='injoo')].map(k=>[PL[k].x,PL[k].y]));
   const camLake=fit([lakeB[0]-25,lakeB[1]-12,lakeB[2]+25,lakeB[3]+12],4.5,.78,PORT?.66:.6);
   if(!PORT)camLake.y+=110/2**camLake.z;                                 // 가로 화면: 아래 카드 자리만큼 위로
   Object.assign(cam,camAll);
@@ -246,7 +248,7 @@ function build(c){
       tl.to(st.pin.tag,{backgroundColor:'#fff',color:'#14213D',duration:.3},t);
     }else{
       const L=st.leg;
-      const target=inCity(L.pts)?camCity:(st.k==='domo-shinjeong'||/^shinjeong-(bcf|chonnom|cymbals|font)$/.test(st.k))?camLake:fit(bbox(L.pts),1.7);
+      const target=inCity(L.pts)?camCity:(st.k==='domo-shinjeong'||/^shinjeong-(woods|bcf|chonnom|cymbals|font)$/.test(st.k))?camLake:fit(bbox(L.pts),1.7);
       if(st.k==='domo-shinjeong')tLake=t-.45;
       let s0=t;
       if(target!==curCam){tl.to(cam,{...target,duration:1.2,ease},t-.45);s0=t+.8;curCam=target}
@@ -342,7 +344,7 @@ window.ready=(async()=>{
   const jobs=[load('d1','map_z16.jpg'),load('d2','map_z16b.jpg')];
   for(let i=0;i<4;i++)for(let j=0;j<4;j++)jobs.push(load('t'+i+j,`tiles/z14_${i}_${j}.jpg`));
   await Promise.all(jobs);
-  build(null);
+  build(CAFES[0]);   // 우즈베이커리로 확정(12/13). 다른 카페는 위쪽 '카페 바꾸기'로
   await document.fonts.ready;
   $('ctrl').style.display='flex';
   $('bPlay').onclick=()=>{if(tl.progress()===1)return;tl.paused(!tl.paused())};
