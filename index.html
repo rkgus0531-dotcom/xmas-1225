@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>12.25 크리스마스 일정</title>
-<meta name="claude:search" content="크리스마스 하루 나들이 일정을 위성 지도 위에 움직이는 경로로 보여 주는 인터랙티브 페이지. 점심 뒤 신정호 주변 카페 다섯 곳 중 하나를 누르면 그 카페를 거치는 경로와 도착 시각이 다시 그려진다. 왼쪽 또는 아래에 시간표, 지도에는 초록 차 경로와 장소 핀.">
+<meta name="claude:search" content="크리스마스 하루 나들이 일정을 위성 지도 위에 움직이는 경로로 보여 주는 인터랙티브 페이지. 점심 뒤 신정호 주변 디저트카페 다섯 곳 중 하나를 누르면 그 카페를 거치는 경로와 도착 시각이 다시 그려진다. 왼쪽 또는 아래에 시간표, 지도에는 초록 차 경로와 장소 핀.">
 <style>
 @font-face{font-family:P;font-weight:500;src:url(fonts/Pretendard-Medium.woff2)}
 @font-face{font-family:P;font-weight:700;src:url(fonts/Pretendard-Bold.woff2)}
@@ -19,8 +19,9 @@ canvas{position:absolute;left:0;top:0}
 .k-home .dot{background:var(--accent)} .k-socar .dot,#city .dot{background:#00A6F0} .cafe .dot{background:#8B5A2B}
 .tag{position:absolute;left:20px;top:-20px;white-space:nowrap;background:#fff;color:var(--ink);font:700 22px/1 P;padding:9px 13px;border-radius:9px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 .tag b{color:var(--warm);margin-left:6px}
-.k-fish .tag,#city .tag,.k-goodam .tag,.k-yoon .tag{left:auto;right:20px}
+.k-fish .tag,#city .tag,.k-chonnom .tag{left:auto;right:20px}
 .cafe{pointer-events:auto;cursor:pointer}
+.portrait .k-chonnom .tag{left:20px;right:auto}.portrait .k-font .tag{left:auto;right:20px}
 #sun{position:absolute;left:0;top:0;opacity:0}
 #sun .ball{position:absolute;left:-46px;top:-46px;width:92px;height:92px;border-radius:50%;background:radial-gradient(circle,#FFE3A1 0 30%,#FFA33C 55%,rgba(255,120,40,0) 72%)}
 #sun .txt{position:absolute;left:-120px;top:52px;width:240px;text-align:center;color:#fff;font:800 24px P;text-shadow:0 2px 8px rgba(0,0,0,.8)}
@@ -111,7 +112,7 @@ body:not(.portrait) #credit{left:630px;bottom:12px}
   <div class="clock w"><span id="clk">10:30</span><small>지금 시각</small></div>
   <div class="list" id="list"><div id="bar"></div></div>
 </div>
-<div id="pick"><div class="ph">신정호 다음, 어느 카페로 갈까요?<small>별점·리뷰 수 카카오맵 (12/13 기준) · 눌러서 고르기</small></div><div class="cards" id="cards"></div></div>
+<div id="pick"><div class="ph">신정호 다음, 어느 디저트카페로 갈까요?<small>별점·리뷰 수 카카오맵 (12/13 기준) · 눌러서 고르기</small></div><div class="cards" id="cards"></div></div>
 <div id="swap"><span>카페 바꾸기</span></div>
 <div id="ctrl"><button class="btn" id="bPlay">일시정지</button><button class="btn" id="bRe">처음부터</button></div>
 <div id="sum"></div>
@@ -138,10 +139,10 @@ const fmt=m=>{m=Math.round(m);return String(Math.floor(m/60)).padStart(2,'0')+':
 
 // ── 일정 (이동 시간·거리: 카카오맵 12/13 조회) ──
 const CAFES=[ // to: 신정호에서 차 분, sg: 카페에서 공세리성당까지 차 분
-  {k:'laf',to:3,km:'1.0',sg:27,sgkm:'16.9'},
-  {k:'goodam',to:4,km:'1.7',sg:29,sgkm:'17.6'},
-  {k:'yoon',to:5,km:'2.5',sg:25,sgkm:'21.5'},
-  {k:'gravity',to:2,km:'0.5',sg:25,sgkm:'16.1'},
+  {k:'bcf',to:2,km:'0.7',sg:24,sgkm:'15.7'},
+  {k:'chonnom',to:8,km:'3.0',sg:26,sgkm:'23.5'},
+  {k:'cymbals',to:11,km:'4.2',sg:24,sgkm:'22.7'},
+  {k:'font',to:9,km:'3.2',sg:23,sgkm:'15.4'},
   {k:'injoo',to:30,km:'20.7',sg:8,sgkm:'4.1'}];
 const LAKE_END='16:20', CAFE_STAY=40, SAP_STAY=30, DINNER=90;
 const S=(p,a,l,tt,pl='',o={})=>({p,a,l,tt,pl,tm:a===l?a:a+'–'+l,...o});
@@ -217,12 +218,12 @@ function build(c){
   const cityXY=[(PL.home.x+PL.penta.x)/2,(PL.home.y+PL.socar.y)/2];
 
   const allPts=legs.flatMap(l=>l.pts);
-  const camAll=fit(bbox(c?allPts:[...allPts,...R['laf-gongseri'].map(([a,b])=>proj(a,b))]),1);
+  const camAll=fit(bbox(c?allPts:[...allPts,...R['bcf-gongseri'].map(([a,b])=>proj(a,b))]),1);
   const cB=bbox(CITY.map(k=>[PL[k].x,PL[k].y]));const camCity=fit([cB[0]-40,cB[1]-30,cB[2]+40,cB[3]+30],4);
   const inCity=pts=>pts.every(([x,y])=>x>cB[0]-70&&x<cB[2]+70&&y>cB[1]-70&&y<cB[3]+70);
   const lakeB=bbox(['shinjeong','domo',...CAFEK.slice(0,4)].map(k=>[PL[k].x,PL[k].y]));
-  const camLake=fit([lakeB[0]-25,lakeB[1]-12,lakeB[2]+25,lakeB[3]+12],4.5,.6,PORT?.62:.5);
-  if(!PORT)camLake.y+=90/2**camLake.z;                                 // 가로 화면: 아래 카드 자리만큼 위로
+  const camLake=fit([lakeB[0]-25,lakeB[1]-12,lakeB[2]+25,lakeB[3]+12],4.5,.78,PORT?.66:.6);
+  if(!PORT)camLake.y+=110/2**camLake.z;                                 // 가로 화면: 아래 카드 자리만큼 위로
   Object.assign(cam,camAll);
 
   const ease='power2.inOut';
@@ -245,7 +246,7 @@ function build(c){
       tl.to(st.pin.tag,{backgroundColor:'#fff',color:'#14213D',duration:.3},t);
     }else{
       const L=st.leg;
-      const target=inCity(L.pts)?camCity:(st.k==='domo-shinjeong'||/^shinjeong-(laf|goodam|yoon|gravity)$/.test(st.k))?camLake:fit(bbox(L.pts),1.7);
+      const target=inCity(L.pts)?camCity:(st.k==='domo-shinjeong'||/^shinjeong-(bcf|chonnom|cymbals|font)$/.test(st.k))?camLake:fit(bbox(L.pts),1.7);
       if(st.k==='domo-shinjeong')tLake=t-.45;
       let s0=t;
       if(target!==curCam){tl.to(cam,{...target,duration:1.2,ease},t-.45);s0=t+.8;curCam=target}
@@ -285,7 +286,7 @@ function build(c){
     ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);ctx.imageSmoothingQuality='high';
     const [cw,ch]=M.z14.chunk;
     for(let i=0;i<4;i++)for(let j=0;j<4;j++){const x=X(i*cw),y=Y(j*ch),w=cw*s,h=ch*s;if(x>W||y>H||x+w<0||y+h<0)continue;ctx.drawImage(imgs['t'+i+j],x,y,w+1,h+1)}
-    const da=Math.min(1,Math.max(0,(s-1.4)/1.0));
+    const da=Math.min(1,Math.max(0,(s-1.2)/.6));
     if(da>0){ctx.globalAlpha=da;for(const [im,z] of [[imgs.d1,M.z16],[imgs.d2,M.z16b]])ctx.drawImage(im,X((z.x0/4-M.z14.x0)*256),Y((z.y0/4-M.z14.y0)*256),z.w/4*s,z.h/4*s);ctx.globalAlpha=1}
     const m=clock.m,sunA=Math.max(0,1-Math.abs(m-toM('17:20'))/35),night=Math.min(1,Math.max(0,(m-toM('17:35'))/40));
     ctx.fillStyle='rgba(8,16,36,.24)';ctx.fillRect(0,0,W,H);
@@ -313,7 +314,7 @@ function build(c){
         if(L.mode==='car'){ctx.save();ctx.translate(hx,hy);ctx.rotate(ang);ctx.beginPath();ctx.moveTo(9,0);ctx.lineTo(-6,-7);ctx.lineTo(-3,0);ctx.lineTo(-6,7);ctx.closePath();ctx.fillStyle='#14213D';ctx.fill();ctx.restore()}
       }
     }
-    const tn=tl.time(), cityVis=Math.min(1,Math.max(0,(s-1.1)/.6)), lakeVis=Math.min(1,Math.max(0,(s-2.2)/.8));
+    const tn=tl.time(), cityVis=Math.min(1,Math.max(0,(s-1.1)/.6)), lakeVis=Math.min(1,Math.max(0,(s-1.1)/.3));
     for(const k in seen){const p=seen[k];p.el.style.transform=`translate(${X(PL[k].x)}px,${Y(PL[k].y)}px)`;
       p.el.style.opacity=CITY.includes(k)?cityVis:1}
     for(const k in cafePins){const p=cafePins[k],on=tn>=tLake;
